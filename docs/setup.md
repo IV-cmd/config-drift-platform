@@ -1,0 +1,53 @@
+# Run local collection
+
+Install Docker with the Compose plugin, Make, Bash, curl, and
+[kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0).
+
+```sh
+make collect-dev
+make collect
+curl -fsS 'http://localhost:8000/api/v1/facts?source=k8s&subject=cluster'
+curl -fsS 'http://localhost:8000/api/v1/facts?source=ansible&subject=host/vm-a'
+curl -fsS http://localhost:8000/api/v1/runs
+```
+
+`make collect-dev` starts the kind cluster if needed and brings up Compose with
+Postgres and two Debian SSH targets. It puts kind's internal kubeconfig and an
+SSH key in the control-plane container's home. It installs the public key on
+both targets and pins their SSH host keys. The SSH targets run on the Compose
+network. Their kernel fact comes from the Docker host.
+
+`make collect` applies Alembic migrations to Postgres and sends a synchronous
+`POST /api/v1/collect/{source}` for both `k8s` and `ansible`. A recorded run
+returns HTTP 201 with its status and any error. The command attempts both
+sources and exits nonzero unless both runs report `ok`.
+
+Get facts by `source`, exact `subject`, or `collection_run_id`. The fact and run
+lists return newest IDs first and accept `limit` (default 100, maximum 500) and
+`offset`. See [the fact contract](facts.md) for keys and run outcomes.
+
+## Verify an unreachable host
+
+```sh
+docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml stop vm-b
+curl -fsS -X POST http://localhost:8000/api/v1/collect/ansible
+docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml start vm-b
+```
+
+Look for a `partial` run naming `vm-b`. Query the returned ID with
+`GET /api/v1/facts?collection_run_id=<id>` and expect an empty list.
+
+## Use other targets
+
+Set `KUBECONFIG` to the kubeconfig path accessible to FastAPI. When the variable
+is unset, the client tries in-cluster configuration. The Kubernetes identity
+needs permission to list deployments, services, namespaces, and nodes.
+
+For Ansible, set `ANSIBLE_PLAYBOOK` and `ANSIBLE_INVENTORY` to paths accessible
+to FastAPI. The bundled playbook expects the targets to support Ansible's
+`setup`, `package_facts`, and `getent` modules. Configure SSH credentials and
+trusted host keys for the control-plane user.
+
+Stop the collection stack with
+`docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml down`.
+Remove the local cluster with `kind delete cluster --name config-drift`.

@@ -1,11 +1,17 @@
+import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine
+from sqlalchemy.exc import SQLAlchemyError
 
-from app.api.health import router
+from app.api.collection import router as collection_router
+from app.api.health import router as health_router
 from app.settings import Settings
+
+logger = logging.getLogger(__name__)
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -27,5 +33,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         redoc_url=None,
         openapi_url=None,
     )
-    app.include_router(router)
+    app.state.settings = config
+    app.include_router(health_router)
+    app.include_router(collection_router)
+
+    @app.exception_handler(SQLAlchemyError)
+    async def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
+        logger.warning("Database operation failed (%s)", type(error).__name__)
+        return JSONResponse(
+            {"detail": "Collection storage unavailable"},
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+
     return app
