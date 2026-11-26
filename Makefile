@@ -10,6 +10,6 @@ test:
 	cd control-plane && $(PYTHON) -m pytest
 
 lint:
-	cd control-plane && $(PYTHON) -m ruff check app tests
-	cd control-plane && $(PYTHON) -m ruff format --check app tests
+	cd control-plane && $(PYTHON) -m ruff check app migrations tests
+	cd control-plane && $(PYTHON) -m ruff format --check app migrations tests
 	cd control-plane && $(PYTHON) -m mypy app

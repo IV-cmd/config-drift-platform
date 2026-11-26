@@ -1,3 +1,4 @@
+alembic==1.20.1
 fastapi==0.164.0
 pydantic-settings==2.15.0
 SQLAlchemy==2.0.49

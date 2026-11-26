@@ -7,6 +7,8 @@ COPY requirements.txt .
 RUN python -m pip install --no-cache-dir -r requirements.txt \
     && chown 10001:10001 /srv/control-plane
 COPY app/ app/
+COPY alembic.ini .
+COPY migrations/ migrations/
 
 USER 10001:10001
 EXPOSE 8000
