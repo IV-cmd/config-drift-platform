@@ -4,12 +4,16 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /srv/control-plane
 
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt \
-    && chown 10001:10001 /srv/control-plane
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends openssh-client \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir -r requirements.txt \
+    && useradd --create-home --uid 10001 --user-group control-plane \
+    && chown control-plane:control-plane /srv/control-plane
 COPY app/ app/
 COPY alembic.ini .
 COPY migrations/ migrations/
 
-USER 10001:10001
+USER control-plane
 EXPOSE 8000
 CMD ["python", "-m", "app"]

@@ -1,0 +1,7 @@
+all:
+  vars:
+    ansible_user: collector
+    ansible_python_interpreter: /usr/bin/python3
+  hosts:
+    vm-a:
+    vm-b:

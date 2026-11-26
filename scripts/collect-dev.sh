@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+compose() {
+    docker compose -f "$repo_root/deploy/docker-compose.yml" \
+        -f "$repo_root/deploy/collect.compose.yml" "$@"
+}
+
+if ! kind get clusters | grep -Fxq config-drift; then
+    "$repo_root/scripts/bootstrap-kind.sh"
+fi
+compose up --build --detach --wait
+
+kind get kubeconfig --internal --name config-drift | compose exec -T control-plane sh -ec '
+    umask 077
+    mkdir -p ~/.kube ~/.ssh
+    cat > ~/.kube/config
+    test -s ~/.ssh/id_ed25519 || ssh-keygen -q -t ed25519 -N "" -f ~/.ssh/id_ed25519
+'
+for target in vm-a vm-b; do
+    compose exec -T control-plane cat /home/control-plane/.ssh/id_ed25519.pub \
+        | compose exec -T --user collector "$target" sh -ec '
+            umask 077
+            mkdir -p /home/collector/.ssh
+            cat > /home/collector/.ssh/authorized_keys
+        '
+done
+{
+    for target in vm-a vm-b; do
+        public_key=$(compose exec -T "$target" cat /etc/ssh/ssh_host_ed25519_key.pub)
+        printf '%s %s\n' "$target" "$public_key"
+    done
+} | compose exec -T control-plane sh -ec 'umask 077; cat > ~/.ssh/known_hosts'

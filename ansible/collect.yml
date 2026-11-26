@@ -1,0 +1,17 @@
+- name: Read VM facts
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read distribution and kernel
+      ansible.builtin.setup:
+        gather_subset: ['!all', '!min', distribution, kernel]
+        filter:
+          - ansible_distribution
+          - ansible_distribution_version
+          - ansible_kernel
+    - name: Read installed packages
+      ansible.builtin.package_facts:
+        manager: auto
+    - name: Read account names
+      ansible.builtin.getent:
+        database: passwd

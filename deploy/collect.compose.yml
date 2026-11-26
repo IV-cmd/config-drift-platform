@@ -1,0 +1,27 @@
+services:
+  control-plane:
+    environment:
+      KUBECONFIG: /home/control-plane/.kube/config
+      ANSIBLE_INVENTORY: /ansible/inventory.yml
+      ANSIBLE_PLAYBOOK: /ansible/collect.yml
+    volumes:
+      - ../ansible:/ansible:ro
+    networks:
+      - default
+      - kind
+
+  vm-a: &ssh-target
+    build:
+      context: ssh-target
+    image: config-drift-ssh-target:dev
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 22), 2).close()"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  vm-b: *ssh-target
+
+networks:
+  kind:
+    external: true

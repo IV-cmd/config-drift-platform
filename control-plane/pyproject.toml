@@ -9,7 +9,7 @@ python_version = "3.12"
 strict = true
 
 [[tool.mypy.overrides]]
-module = ["kubernetes.*"]
+module = ["ansible_runner.*", "kubernetes.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
