@@ -15,3 +15,24 @@
     - name: Read account names
       ansible.builtin.getent:
         database: passwd
+    - name: Check the demo configuration file
+      ansible.builtin.stat:
+        path: /home/collector/demo-log-level.conf
+        get_checksum: false
+      register: demo_file
+    - name: Read the demo setting when present
+      when: demo_file.stat.exists
+      block:
+        - name: Check the file type and size
+          ansible.builtin.assert:
+            that:
+              - demo_file.stat.isreg
+              - demo_file.stat.size <= 4096
+            fail_msg: Demo configuration must be a regular file of at most 4096 bytes
+        - name: Read the file
+          ansible.builtin.slurp:
+            src: /home/collector/demo-log-level.conf
+          register: demo_log_level
+        - name: Publish the setting as a fact
+          ansible.builtin.set_fact:
+            demo_log_level_b64: "{{ demo_log_level.content }}"

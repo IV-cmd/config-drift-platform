@@ -1,0 +1,4 @@
+- source: ansible
+  subject: host/vm-a
+  key: config.log_level
+  value: info

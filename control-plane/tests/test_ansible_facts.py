@@ -1,3 +1,5 @@
+from base64 import b64encode
+
 import pytest
 
 from app.services.ansible import host_facts
@@ -34,3 +36,10 @@ def test_normalize_ansible_results(vm_facts: dict[str, object]) -> None:
         ),
         Observation("host/vm-a", "package.python3.version", ["3.11.2-1+b1"]),
     ]
+
+
+def test_normalize_demo_log_level(vm_facts: dict[str, object]) -> None:
+    vm_facts["demo_log_level_b64"] = b64encode(b"debug\n").decode()
+    assert host_facts("vm-a", vm_facts)[-1] == Observation(
+        "host/vm-a", "config.log_level", "debug"
+    )

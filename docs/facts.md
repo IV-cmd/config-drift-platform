@@ -35,6 +35,7 @@ refer to the same target across runs.
 | `users` | Sorted account names returned by the host's `getent passwd`. |
 | `package.openssh-server.version` | Sorted unique installed versions from `package_facts`, when installed. |
 | `package.python3.version` | Sorted unique installed versions from `package_facts`, when installed. |
+| `config.log_level` | Contents of the demo file `/home/collector/demo-log-level.conf`, with one trailing newline removed. An absent file produces no fact. |
 
 The Compose SSH targets are containers. Their kernel fact reflects the Docker
 host kernel as seen from inside each container.

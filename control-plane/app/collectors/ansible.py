@@ -49,6 +49,8 @@ def collect_ansible(playbook: Path | None, inventory: Path | None) -> list[Obser
             completed[f"host/{host}"] = host_facts(host, gathered[host])
         except KeyError as error:
             errors[host] = f"Required fact missing ({error})"
+        except (ValueError, TypeError):
+            errors[host] = "Invalid demo configuration fact"
 
     observations = [fact for facts in completed.values() for fact in facts]
     if errors:
