@@ -1,0 +1,20 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: drift-demo
+  namespace: default
+  labels:
+    app: drift-demo
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: drift-demo
+  template:
+    metadata:
+      labels:
+        app: drift-demo
+    spec:
+      containers:
+        - name: pause
+          image: registry.k8s.io/pause:3.10

@@ -4,8 +4,15 @@ services:
       KUBECONFIG: /home/control-plane/.kube/config
       ANSIBLE_INVENTORY: /ansible/inventory.yml
       ANSIBLE_PLAYBOOK: /ansible/collect.yml
+      DESIRED_STATE_MANIFEST: /desired-state.yml
     volumes:
       - ../ansible:/ansible:ro
+      - type: bind
+        source: ${DRIFT_MANIFEST:-./desired-state.yml}
+        target: /desired-state.yml
+        read_only: true
+        bind:
+          create_host_path: false
     networks:
       - default
       - kind

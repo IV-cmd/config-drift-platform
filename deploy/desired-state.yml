@@ -1,0 +1,13 @@
+- source: k8s
+  subject: deployment/default/drift-demo
+  key: replicas
+  value: 2
+- source: k8s
+  subject: deployment/default/drift-demo
+  key: labels
+  value:
+    app: drift-demo
+- source: k8s
+  subject: deployment/default/drift-demo
+  key: container.pause.image
+  value: registry.k8s.io/pause:3.10

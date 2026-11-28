@@ -10,6 +10,7 @@ compose() {
 if ! kind get clusters | grep -Fxq config-drift; then
     "$repo_root/scripts/bootstrap-kind.sh"
 fi
+kubectl --context kind-config-drift apply -f "$repo_root/deploy/kind/drift-demo.yml"
 compose up --build --detach --wait
 
 kind get kubeconfig --internal --name config-drift | compose exec -T control-plane sh -ec '

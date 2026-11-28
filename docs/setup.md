@@ -1,6 +1,6 @@
 # Run local collection
 
-Install Docker with the Compose plugin, Make, Bash, curl, and
+Install Docker with the Compose plugin, Make, Bash, curl, [kubectl](https://kubernetes.io/docs/tasks/tools/), and
 [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0).
 
 ```sh
@@ -11,7 +11,8 @@ curl -fsS 'http://localhost:8000/api/v1/facts?source=ansible&subject=host/vm-a'
 curl -fsS http://localhost:8000/api/v1/runs
 ```
 
-`make collect-dev` starts the kind cluster if needed and brings up Compose with
+`make collect-dev` starts the kind cluster if needed, applies the drift demo
+Deployment, and brings up Compose with
 Postgres and two Debian SSH targets. It puts kind's internal kubeconfig and an
 SSH key in the control-plane container's home. It installs the public key on
 both targets and pins their SSH host keys. The SSH targets run on the Compose

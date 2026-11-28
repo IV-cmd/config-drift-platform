@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/IV-cmd/config-drift-platform/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/IV-cmd/config-drift-platform/actions/workflows/ci.yml?query=branch%3Amain)
 
-The FastAPI control plane collects observed Kubernetes and VM facts with the Kubernetes API and Ansible, then stores them as point-in-time snapshots in Postgres. Future milestones will compare those snapshots with Terraform and Ansible desired state, remediate drift, and collect compliance evidence.
+The FastAPI control plane collects Kubernetes and VM facts through the Kubernetes API and Ansible. It stores observations in Postgres and compares them with a desired-state YAML manifest. Each evaluation records its findings and the collection runs it used.
 
 ## Architecture
 
@@ -26,7 +26,8 @@ Stop the services with `docker compose -f deploy/docker-compose.yml down`.
 
 ## Collect facts locally
 
-Install [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0), then run:
+Install [kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0)
+and [kubectl](https://kubernetes.io/docs/tasks/tools/), then run:
 
 ```sh
 make collect-dev
@@ -37,6 +38,36 @@ curl -fsS 'http://localhost:8000/api/v1/facts?source=ansible&subject=host/vm-a'
 
 See the [collection setup](docs/setup.md) for failure verification and the
 [fact contract](docs/facts.md) for the stored keys.
+
+## Detect drift locally
+
+After collecting, `make drift` evaluates the checked-in baseline for the kind
+demo Deployment. A matching baseline returns zero findings. To reproduce the
+replica mismatch:
+
+```sh
+kubectl --context kind-config-drift scale deployment/drift-demo --replicas=3
+make collect
+make drift
+```
+
+The live evaluation returned this finding in `report.mismatch`.
+
+```json
+{
+  "source": "k8s",
+  "subject": "deployment/default/drift-demo",
+  "key": "replicas",
+  "expected": 2,
+  "actual": 3
+}
+```
+
+Scale back to two replicas and run `make collect` and `make drift` again to
+verify a clean report. List history with
+`curl -fsS http://localhost:8000/api/v1/drift/reports`. See
+[drift evaluation](docs/drift.md) for partial collection behavior, custom
+manifests and fetching a report by ID.
 
 ## Local Python checks
 
@@ -69,7 +100,7 @@ The script creates one Kubernetes v1.36.4 node. Remove it with `kind delete clus
 ## Roadmap / not yet done
 
 - Scheduled collection
-- Drift detection against Terraform and Ansible desired state
+- Normalize Terraform and Ansible desired state into the drift manifest
 - Ansible remediation
 - Evidence collectors for Trivy, RBAC, Cilium policies, certificate expiry, and retention-tier migrations
 - Terraform remote state on MinIO with locking
