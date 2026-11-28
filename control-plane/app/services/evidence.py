@@ -65,7 +65,21 @@ def _namespace(resource: dict[str, Any]) -> str | None:
 
 
 def _wildcard(rule: dict[str, Any]) -> bool:
-    return any("*" in rule.get(key, []) for key in ("verbs", "resources"))
+    return "*" in rule.get("verbs", []) or any(
+        resource == "*" or resource.startswith("*/")
+        for resource in rule.get("resources", [])
+    )
+
+
+def _includes_default_service_accounts(
+    subject: dict[str, Any], binding_namespace: str | None
+) -> bool:
+    if subject["kind"] == "ServiceAccount":
+        return (subject.get("namespace") or binding_namespace) == "default"
+    return subject["kind"] == "Group" and subject["name"] in {
+        "system:serviceaccounts",
+        "system:serviceaccounts:default",
+    }
 
 
 def rbac(roles: list[dict[str, Any]], bindings: list[dict[str, Any]]) -> list[Evidence]:
@@ -74,7 +88,9 @@ def rbac(roles: list[dict[str, Any]], bindings: list[dict[str, Any]]) -> list[Ev
     for binding in bindings:
         reference = binding["roleRef"]
         namespace = _namespace(binding)
-        role_scope = namespace if reference["kind"] == "Role" else None
+        cluster_role = reference["kind"] == "ClusterRole"
+        role_scope = None if cluster_role else namespace
+        cluster_admin = cluster_role and reference["name"] == "cluster-admin"
         role = index.get((role_scope, reference["name"]))
         binding_name = f"{namespace or 'cluster'}/{_name(binding)}"
         if role is None:
@@ -93,26 +109,18 @@ def rbac(roles: list[dict[str, Any]], bindings: list[dict[str, Any]]) -> list[Ev
         for subject in binding.get("subjects") or []:
             if (
                 namespace is None
-                and reference["name"] == "cluster-admin"
+                and cluster_admin
                 and subject["kind"] == "Group"
                 and subject["name"] == "system:masters"
             ):
                 continue
+            default_sa_grant = (
+                cluster_role
+                and reference["name"] in {"admin", "edit"}
+                and _includes_default_service_accounts(subject, namespace)
+            )
             for rule in role.get("rules") or []:
-                default_sa = (
-                    subject["kind"] == "ServiceAccount"
-                    and (subject.get("namespace") or namespace) == "default"
-                )
-                elevated = _wildcard(rule) or reference["name"] in {
-                    "admin",
-                    "edit",
-                    "cluster-admin",
-                }
-                if (
-                    _wildcard(rule)
-                    or reference["name"] == "cluster-admin"
-                    or (default_sa and elevated)
-                ):
+                if _wildcard(rule) or cluster_admin or default_sa_grant:
                     findings.append(
                         Evidence(
                             "rbac",

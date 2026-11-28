@@ -82,6 +82,38 @@ def test_rbac_resolves_cluster_role_used_by_namespaced_binding() -> None:
     assert item.detail["subject"] == account
 
 
+@pytest.mark.parametrize(
+    ("kind", "name", "resource", "group", "status"),
+    [
+        ("Role", "viewer", "*/scale", "viewers", "fail"),
+        ("ClusterRole", "edit", "pods", "system:serviceaccounts:default", "fail"),
+        ("ClusterRole", "edit", "pods", "system:serviceaccounts", "fail"),
+        ("ClusterRole", "edit", "pods", "system:serviceaccounts:other", "pass"),
+        ("Role", "edit", "pods", "system:serviceaccounts:default", "pass"),
+        ("Role", "cluster-admin", "pods", "system:serviceaccounts:default", "pass"),
+    ],
+)
+def test_rbac_distinguishes_role_scope_and_group_grants(
+    kind: str, name: str, resource: str, group: str, status: str
+) -> None:
+    rule = {"verbs": ["get"], "resources": [resource]}
+    role = {
+        "metadata": {"name": name, "namespace": "lab" if kind == "Role" else None},
+        "rules": [rule],
+    }
+    subject = {"kind": "Group", "name": group}
+    binding = {
+        "metadata": {"name": "grant", "namespace": "lab"},
+        "roleRef": {"kind": kind, "name": name},
+        "subjects": [subject],
+    }
+    (item,) = rbac([role], [binding])
+    assert item.status == status
+    if status == "fail":
+        assert item.detail["rule"] == rule
+        assert item.detail["subject"] == subject
+
+
 def test_network_policy_covers_selected_pods_only() -> None:
     def pod(name: str, app: str) -> dict[str, object]:
         return {"metadata": {"namespace": "lab", "name": name, "labels": {"app": app}}}
