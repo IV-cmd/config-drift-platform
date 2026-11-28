@@ -9,9 +9,10 @@ from sqlalchemy.orm import Session
 
 from app.collectors.ansible import collect_ansible
 from app.collectors.k8s import collect_kubernetes
-from app.models.facts import CollectionRun, Fact, RunStatus, Source
+from app.models.facts import CollectionRun, Fact
 from app.services.collection import collect
 from app.settings import Settings
+from app.types import RunStatus, Source
 
 router = APIRouter(prefix="/api/v1")
 type Limit = Annotated[int, Query(ge=1, le=500)]

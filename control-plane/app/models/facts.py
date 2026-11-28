@@ -1,5 +1,4 @@
 from datetime import datetime
-from typing import Literal
 
 from pydantic import JsonValue
 from sqlalchemy import (
@@ -15,8 +14,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
-type Source = Literal["k8s", "ansible"]
-type RunStatus = Literal["ok", "partial", "failed"]
+from app.types import RunStatus, Source
 
 
 class Base(DeclarativeBase):

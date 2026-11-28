@@ -8,7 +8,8 @@ from sqlalchemy import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.models.facts import CollectionRun, Fact, RunStatus, Source
+from app.models.facts import CollectionRun, Fact
+from app.types import RunStatus, Source
 
 logger = logging.getLogger(__name__)
 
