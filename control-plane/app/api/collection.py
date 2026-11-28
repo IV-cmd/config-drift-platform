@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, JsonValue
 from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
+from app.api.params import Limit, Offset
 from app.collectors.ansible import collect_ansible
 from app.collectors.k8s import collect_kubernetes
 from app.models.facts import CollectionRun, Fact
@@ -15,8 +16,6 @@ from app.settings import Settings
 from app.types import RunStatus, Source
 
 router = APIRouter(prefix="/api/v1")
-type Limit = Annotated[int, Query(ge=1, le=500)]
-type Offset = Annotated[int, Query(ge=0)]
 
 
 class RunResponse(BaseModel):

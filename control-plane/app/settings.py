@@ -10,3 +10,4 @@ class Settings(BaseSettings):
     kubeconfig: str | None = None
     ansible_playbook: Path | None = None
     ansible_inventory: Path | None = None
+    desired_state_manifest: Path | None = None
