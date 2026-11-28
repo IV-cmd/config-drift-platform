@@ -52,6 +52,7 @@ def test_trivy_counts_critical_and_high() -> None:
                 {"Target": "python", "Vulnerabilities": [{"Severity": "CRITICAL"}]},
             ],
         },
+        "sha256:docker-id",
         "sha256:test",
         datetime(2026, 10, 1, tzinfo=UTC),
         0,

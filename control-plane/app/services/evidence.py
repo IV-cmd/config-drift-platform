@@ -22,10 +22,14 @@ class EvidenceUnavailable(ValueError):
 
 
 def vulnerabilities(
-    raw: dict[str, Any], image_id: str, scanned_at: datetime, critical_limit: int
+    raw: dict[str, Any],
+    image_id: str,
+    config_digest: str,
+    scanned_at: datetime,
+    critical_limit: int,
 ) -> list[Evidence]:
     metadata = raw.get("Metadata", {})
-    if raw.get("SchemaVersion") != 2 or metadata.get("ImageID") != image_id:
+    if raw.get("SchemaVersion") != 2 or metadata.get("ImageID") != config_digest:
         raise EvidenceUnavailable("Trivy output did not identify the requested image")
     results = raw.get("Results")
     if not isinstance(results, list) or not results:
@@ -42,6 +46,7 @@ def vulnerabilities(
             "fail" if counts["CRITICAL"] > critical_limit else "pass",
             {
                 "severity_counts": {**counts},
+                "image_config_digest": config_digest,
                 "critical_limit": critical_limit,
                 "scanned_at": scanned_at.isoformat(),
                 "targets": [target["Target"] for target in results],
@@ -230,5 +235,6 @@ def retention(raw: dict[str, Any], phase: Literal["verified", "migrated"]) -> Ev
             "sha256": raw["sha256"],
             "bytes": raw["bytes"],
             "verified_at": raw["verified_at"],
+            "migrated_at": raw.get("migrated_at"),
         },
     )
