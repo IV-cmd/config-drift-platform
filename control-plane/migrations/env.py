@@ -1,7 +1,7 @@
 from alembic import context
 from sqlalchemy import create_engine, pool
 
-from app.models import drift, remediation  # noqa: F401
+from app.models import drift, evidence, remediation  # noqa: F401
 from app.models.facts import Base
 from app.settings import Settings
 
