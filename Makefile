@@ -24,6 +24,13 @@ test:
 	cd control-plane && $(PYTHON) -m pytest
 
 lint:
-	cd control-plane && $(PYTHON) -m ruff check app migrations tests ../scripts/collect.py
-	cd control-plane && $(PYTHON) -m ruff format --check app migrations tests ../scripts/collect.py
+	cd control-plane && $(PYTHON) -m ruff check app migrations tests ../scripts
+	cd control-plane && $(PYTHON) -m ruff format --check app migrations tests ../scripts
 	cd control-plane && $(PYTHON) -m mypy app
+
+.PHONY: remediate
+FINDING_KIND ?= mismatch
+remediate: export REPORT_ID := $(REPORT_ID)
+remediate: export FINDING_KIND := $(FINDING_KIND)
+remediate: migrate
+	@$(PYTHON) scripts/remediate.py

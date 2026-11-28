@@ -3,9 +3,11 @@ from pathlib import Path
 import pytest
 from alembic import command
 from alembic.config import Config
+from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.orm import Session
 
+from app.main import create_app
 from app.models.remediation import Remediation
 from app.services.collection import CollectionError, Observation, collect
 from app.services.drift import StateFact
@@ -17,6 +19,7 @@ from app.services.remediation import (
     RemediationRejected,
     remediate,
 )
+from app.settings import Settings
 
 desired = StateFact("ansible", DEMO_SUBJECT, DEMO_KEY, "info")
 selector = FindingSelector("mismatch", *desired.identity)
@@ -110,3 +113,18 @@ def test_preflight_rejects_already_fixed_finding(engine: Engine) -> None:
         assert stored.status == "failed"
         assert stored.action_taken is None
         assert stored.post_state is None
+
+
+def test_remediation_api_requires_explicit_enablement() -> None:
+    with TestClient(create_app(Settings(ansible_remediation_enabled=False))) as client:
+        response = client.post(
+            "/api/v1/drift/reports/1/remediate",
+            json={
+                "kind": "mismatch",
+                "source": "ansible",
+                "subject": DEMO_SUBJECT,
+                "key": DEMO_KEY,
+            },
+        )
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Remediation is disabled"}

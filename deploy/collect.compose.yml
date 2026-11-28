@@ -4,6 +4,7 @@ services:
       KUBECONFIG: /home/control-plane/.kube/config
       ANSIBLE_INVENTORY: /ansible/inventory.yml
       ANSIBLE_PLAYBOOK: /ansible/collect.yml
+      ANSIBLE_REMEDIATION_ENABLED: ${ANSIBLE_REMEDIATION_ENABLED:-false}
       DESIRED_STATE_MANIFEST: /desired-state.yml
     volumes:
       - ../ansible:/ansible:ro

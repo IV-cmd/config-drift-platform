@@ -69,6 +69,12 @@ verify a clean report. List history with
 [drift evaluation](docs/drift.md) for partial collection behavior, custom
 manifests and fetching a report by ID.
 
+## Remediate VM drift locally
+
+The [M3 remediation demo](docs/remediation.md) selects a saved Ansible drift
+finding for `vm-a`, restores the desired log level, and records the result
+with fresh collection evidence before and after the write.
+
 ## Local Python checks
 
 Use Python 3.12.16 from `.python-version`.
@@ -101,7 +107,6 @@ The script creates one Kubernetes v1.36.4 node. Remove it with `kind delete clus
 
 - Scheduled collection
 - Normalize Terraform and Ansible desired state into the drift manifest
-- Ansible remediation
 - Evidence collectors for Trivy, RBAC, Cilium policies, certificate expiry, and retention-tier migrations
 - Terraform remote state on MinIO with locking
 - Jenkins CI and Vault-managed secrets

@@ -10,6 +10,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.collection import router as collection_router
 from app.api.drift import router as drift_router
 from app.api.health import router as health_router
+from app.api.remediation import router as remediation_router
 from app.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.include_router(collection_router)
     app.include_router(drift_router)
+    app.include_router(remediation_router)
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:

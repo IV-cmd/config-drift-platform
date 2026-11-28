@@ -9,5 +9,6 @@ class Settings(BaseSettings):
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     kubeconfig: str | None = None
     ansible_playbook: Path | None = None
+    ansible_remediation_enabled: bool = False
     ansible_inventory: Path | None = None
     desired_state_manifest: Path | None = None
