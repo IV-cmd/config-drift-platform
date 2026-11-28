@@ -33,3 +33,27 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/config_drift_test
       - run: docker build -t config-drift-control-plane:ci control-plane
+
+  drift-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Install kind and kubectl
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke-bin"
+          cd "$RUNNER_TEMP/smoke-bin"
+          curl -fsSL --retry 3 -o kind https://github.com/kubernetes-sigs/kind/releases/download/v0.33.0/kind-linux-amd64
+          curl -fsSL --retry 3 -o kubectl https://dl.k8s.io/release/v1.36.4/bin/linux/amd64/kubectl
+          sha256sum --check <<'CHECKSUMS'
+          aee6151561422756b764a4ae28e7f44cda5af5a9eead3cc9985112b1de8d8e0d  kind
+          8b8f088da2dab964f853b38464033b1be15ede2839eca751482357c45abdd05a  kubectl
+          CHECKSUMS
+          chmod +x kind kubectl
+          echo "$PWD" >> "$GITHUB_PATH"
+      - run: make drift-smoke PYTHON=python3
+      - name: Show Compose logs
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml logs --no-color

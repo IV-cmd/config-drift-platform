@@ -84,6 +84,11 @@ make lint
 Set `TEST_DATABASE_URL` to an isolated Postgres database to include the
 transaction rollback test. CI supplies this database.
 
+`make drift-smoke` exercises the live kind, Compose, and Postgres flow.
+It checks a clean baseline, scales the demo to three replicas, asserts the
+exact mismatch, restores two replicas, and checks for a clean report again.
+GitHub Actions runs this in a separate job.
+
 Run the API directly with `cd control-plane && python -m app`. Set `DATABASE_URL` to override `sqlite:///./control-plane.db` or `LOG_LEVEL` to change the default `INFO` level. Logs are JSON on stderr.
 
 ## Local Kubernetes
