@@ -82,6 +82,14 @@ def _includes_default_service_accounts(
     }
 
 
+def _reads_secrets(rule: dict[str, Any]) -> bool:
+    return (
+        "secrets" in rule.get("resources", [])
+        and bool({"", "*"}.intersection(rule.get("apiGroups", [])))
+        and bool({"get", "list", "watch"}.intersection(rule.get("verbs", [])))
+    )
+
+
 def rbac(roles: list[dict[str, Any]], bindings: list[dict[str, Any]]) -> list[Evidence]:
     index = {(_namespace(role), _name(role)): role for role in roles}
     findings = []
@@ -91,6 +99,7 @@ def rbac(roles: list[dict[str, Any]], bindings: list[dict[str, Any]]) -> list[Ev
         cluster_role = reference["kind"] == "ClusterRole"
         role_scope = None if cluster_role else namespace
         cluster_admin = cluster_role and reference["name"] == "cluster-admin"
+        built_in_editor = cluster_role and reference["name"] in {"admin", "edit"}
         role = index.get((role_scope, reference["name"]))
         binding_name = f"{namespace or 'cluster'}/{_name(binding)}"
         if role is None:
@@ -114,12 +123,11 @@ def rbac(roles: list[dict[str, Any]], bindings: list[dict[str, Any]]) -> list[Ev
                 and subject["name"] == "system:masters"
             ):
                 continue
-            default_sa_grant = (
-                cluster_role
-                and reference["name"] in {"admin", "edit"}
-                and _includes_default_service_accounts(subject, namespace)
-            )
+            default_accounts = _includes_default_service_accounts(subject, namespace)
             for rule in role.get("rules") or []:
+                default_sa_grant = default_accounts and (
+                    built_in_editor or _reads_secrets(rule)
+                )
                 if _wildcard(rule) or cluster_admin or default_sa_grant:
                     findings.append(
                         Evidence(

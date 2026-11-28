@@ -114,6 +114,26 @@ def test_rbac_distinguishes_role_scope_and_group_grants(
         assert item.detail["subject"] == subject
 
 
+def test_rbac_flags_namespaced_secret_reads_granted_to_default_account() -> None:
+    account = {"kind": "ServiceAccount", "namespace": "default", "name": "app"}
+    binding = {
+        "metadata": {"name": "grant", "namespace": "lab"},
+        "roleRef": {"kind": "Role", "name": "reader"},
+        "subjects": [account],
+    }
+    role = {
+        "metadata": {"name": "reader", "namespace": "lab"},
+        "rules": [
+            {"apiGroups": ["example.io"], "resources": ["secrets"], "verbs": ["list"]},
+            {"apiGroups": [""], "resources": ["secrets"], "verbs": ["list"]},
+        ],
+    }
+    (item,) = rbac([role], [binding])
+    assert item.status == "fail"
+    assert item.detail["rule"] == role["rules"][1]
+    assert item.detail["subject"] == account
+
+
 def test_network_policy_covers_selected_pods_only() -> None:
     def pod(name: str, app: str) -> dict[str, object]:
         return {"metadata": {"namespace": "lab", "name": name, "labels": {"app": app}}}

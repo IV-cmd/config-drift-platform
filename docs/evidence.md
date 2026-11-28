@@ -45,8 +45,9 @@ same settings.
   above the limit fails. The default limit is zero. Cluster-wide scanning is
   on the roadmap.
 - **RBAC** resolves namespaced and cluster role references and reports wildcard
-  verbs or resources, cluster-admin bindings, and elevated roles granted to
-  service accounts in the `default` namespace. The bootstrap
+  verbs or resources and cluster-admin bindings. It also checks built-in
+  `admin` and `edit` grants and explicit Kubernetes Secret reads granted
+  to service accounts in the `default` namespace. The bootstrap
   `system:masters` cluster-admin binding is excluded. Findings include the
   binding scope, subject and matched rule.
 - **NetworkPolicy** reports namespaces with zero standard policies and names
