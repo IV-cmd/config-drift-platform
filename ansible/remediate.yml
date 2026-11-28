@@ -1,0 +1,10 @@
+- name: Enforce the managed demo log level
+  hosts: vm-a
+  gather_facts: false
+  tasks:
+    - name: Set the demo log level
+      ansible.builtin.copy:
+        content: "{{ demo_log_level }}\n"
+        dest: /home/collector/demo-log-level.conf
+        mode: "0600"
+        follow: false
