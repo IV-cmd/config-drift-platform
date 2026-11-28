@@ -114,8 +114,17 @@ def test_rbac_distinguishes_role_scope_and_group_grants(
         assert item.detail["subject"] == subject
 
 
-def test_rbac_flags_namespaced_secret_reads_granted_to_default_account() -> None:
-    account = {"kind": "ServiceAccount", "namespace": "default", "name": "app"}
+@pytest.mark.parametrize(
+    "account",
+    [
+        {"kind": "ServiceAccount", "namespace": "default", "name": "app"},
+        {"kind": "User", "name": "system:serviceaccount:default:app"},
+        {"kind": "Group", "name": "system:authenticated"},
+    ],
+)
+def test_rbac_flags_namespaced_secret_reads_granted_to_default_account(
+    account: dict[str, str],
+) -> None:
     binding = {
         "metadata": {"name": "grant", "namespace": "lab"},
         "roleRef": {"kind": "Role", "name": "reader"},

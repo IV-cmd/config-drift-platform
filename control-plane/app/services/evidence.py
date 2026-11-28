@@ -76,7 +76,11 @@ def _includes_default_service_accounts(
 ) -> bool:
     if subject["kind"] == "ServiceAccount":
         return (subject.get("namespace") or binding_namespace) == "default"
+    if subject["kind"] == "User":
+        prefix, _, name = subject["name"].rpartition(":")
+        return prefix == "system:serviceaccount:default" and bool(name)
     return subject["kind"] == "Group" and subject["name"] in {
+        "system:authenticated",
         "system:serviceaccounts",
         "system:serviceaccounts:default",
     }
