@@ -8,6 +8,11 @@ The FastAPI control plane collects Kubernetes and VM facts through the Kubernete
 
 FastAPI and Postgres run in Docker Compose. Running Python directly defaults to a local SQLite file. The collection stack extends Compose with two SSH targets and connects the control plane to kind's Docker network. The architecture diagram is planned for M6.
 
+The optional evidence stack adds MinIO for snapshot exports. Five collectors
+normalize the Trivy, RBAC, NetworkPolicy, TLS, and retention signals into
+stored runs. Audit reports include links to drift detections and remediation
+outcomes. See the [local evidence demo](docs/evidence.md).
+
 ## Quickstart
 
 Install Docker with the Compose v2 plugin, Make, and curl. From a fresh clone:
@@ -112,7 +117,7 @@ The script creates one Kubernetes v1.36.4 node. Remove it with `kind delete clus
 
 - Scheduled collection
 - Normalize Terraform and Ansible desired state into the drift manifest
-- Evidence collectors for Trivy, RBAC, Cilium policies, certificate expiry, and retention-tier migrations
+- Scheduled evidence collection, cluster-wide Trivy scanning, and Cilium policy coverage
 - Terraform remote state on MinIO with locking
 - Jenkins CI and Vault-managed secrets
 - SLOs in Prometheus and Grafana

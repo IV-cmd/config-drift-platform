@@ -37,3 +37,20 @@ remediate: export REPORT_ID := $(REPORT_ID)
 remediate: export FINDING_KIND := $(FINDING_KIND)
 remediate: migrate
 	@$(PYTHON) scripts/remediate.py
+
+.PHONY: evidence-dev evidence retention-stage retention
+EVIDENCE_COMPOSE = $(COLLECT_COMPOSE) --env-file deploy/.env.evidence -f deploy/evidence.compose.yml
+
+evidence-dev:
+	bash scripts/evidence-dev.sh
+
+evidence: migrate
+	@$(PYTHON) control-plane/app/collectors/trivy.py | \
+		$(EVIDENCE_COMPOSE) exec -T control-plane python -m app.evidence_cli
+
+retention-stage retention: export RUN_ID := $(RUN_ID)
+retention-stage: migrate
+	@$(EVIDENCE_COMPOSE) exec -T control-plane python -m app.retention_cli --stage "$$RUN_ID"
+
+retention: migrate
+	@$(EVIDENCE_COMPOSE) exec -T control-plane python -m app.retention_cli "$$RUN_ID"
