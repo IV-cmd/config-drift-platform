@@ -16,15 +16,8 @@ from app.services.kubernetes import (
 
 
 def collect_kubernetes(kubeconfig: str | None) -> list[Observation]:
-    configuration = client.Configuration()
     try:
-        if kubeconfig:
-            config.load_kube_config(
-                config_file=kubeconfig, client_configuration=configuration
-            )
-        else:
-            config.load_incluster_config(client_configuration=configuration)
-        with client.ApiClient(configuration) as api:
+        with client.ApiClient(kubernetes_configuration(kubeconfig)) as api:
             return _read_facts(api)
     except ApiException as error:
         raise CollectionError(
@@ -34,6 +27,17 @@ def collect_kubernetes(kubeconfig: str | None) -> list[Observation]:
         raise CollectionError(
             f"Kubernetes collection failed: {str(error)[:300]}"
         ) from error
+
+
+def kubernetes_configuration(kubeconfig: str | None) -> client.Configuration:
+    configuration = client.Configuration()
+    if kubeconfig:
+        config.load_kube_config(
+            config_file=kubeconfig, client_configuration=configuration
+        )
+    else:
+        config.load_incluster_config(client_configuration=configuration)
+    return configuration
 
 
 def _read_facts(api: client.ApiClient) -> list[Observation]:

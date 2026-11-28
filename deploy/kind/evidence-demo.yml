@@ -1,0 +1,101 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: evidence-demo
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: evidence-reader
+  namespace: evidence-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: config-drift-evidence-reader
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods]
+    verbs: [list]
+  - apiGroups: [rbac.authorization.k8s.io]
+    resources: [clusterroles, clusterrolebindings, roles, rolebindings]
+    verbs: [list]
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: config-drift-evidence-reader
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: config-drift-evidence-reader
+subjects:
+  - kind: ServiceAccount
+    name: evidence-reader
+    namespace: evidence-demo
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: evidence-tls-reader
+  namespace: evidence-demo
+rules:
+  - apiGroups: [""]
+    resources: [secrets]
+    resourceNames: [demo-tls]
+    verbs: [get]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: evidence-tls-reader
+  namespace: evidence-demo
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: evidence-tls-reader
+subjects:
+  - kind: ServiceAccount
+    name: evidence-reader
+    namespace: evidence-demo
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: demo-ingress
+  namespace: evidence-demo
+spec:
+  podSelector:
+    matchLabels:
+      app: selected
+  policyTypes: [Ingress]
+  ingress: []
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: selected
+  namespace: evidence-demo
+  labels:
+    app: selected
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: uncovered
+  namespace: evidence-demo
+  labels:
+    app: uncovered
+spec:
+  automountServiceAccountToken: false
+  containers:
+    - name: pause
+      image: registry.k8s.io/pause:3.10

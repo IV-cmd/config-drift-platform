@@ -14,6 +14,7 @@ from app.services.evidence import certificate, network_policy, rbac, vulnerabili
     [
         (timedelta(days=30, seconds=1), "pass"),
         (timedelta(days=30), "warn"),
+        (timedelta(days=30, seconds=-1), "warn"),
         (timedelta(days=29), "warn"),
         (timedelta(days=7, seconds=1), "warn"),
         (timedelta(days=7), "warn"),
