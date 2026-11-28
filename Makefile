@@ -45,7 +45,8 @@ evidence-dev:
 	bash scripts/evidence-dev.sh
 
 evidence: migrate
-	@$(PYTHON) control-plane/app/collectors/trivy.py | \
+	@$(PYTHON) control-plane/app/collectors/trivy.py \
+		"$$($(EVIDENCE_COMPOSE) ps -q control-plane)" | \
 		$(EVIDENCE_COMPOSE) exec -T control-plane python -m app.evidence_cli
 
 retention-stage retention: export RUN_ID := $(RUN_ID)

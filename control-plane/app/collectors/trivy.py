@@ -1,5 +1,6 @@
 import json
 import subprocess
+import sys
 import tarfile
 from datetime import UTC, datetime
 from hashlib import sha256
@@ -27,16 +28,16 @@ def image_config_digest(archive: str) -> str:
         return f"sha256:{sha256(config.read()).hexdigest()}"
 
 
-def scan() -> dict[str, Any]:
+def scan(container: str) -> dict[str, Any]:
     try:
         image = subprocess.check_output(
             [
                 "docker",
-                "image",
+                "container",
                 "inspect",
                 "--format",
-                "{{.Id}}",
-                "config-drift-platform-control-plane",
+                "{{.Image}}",
+                container,
             ],
             text=True,
             timeout=15,
@@ -90,4 +91,4 @@ def scan() -> dict[str, Any]:
 
 if __name__ == "__main__":
     started_at = datetime.now(UTC).isoformat()
-    print(json.dumps({"started_at": started_at, **scan()}))
+    print(json.dumps({"started_at": started_at, **scan(sys.argv[1])}))

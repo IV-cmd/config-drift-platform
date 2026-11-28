@@ -39,7 +39,7 @@ same settings.
 
 ## What each collector measures
 
-- **Trivy** scans the locally built control-plane image. The report records the
+- **Trivy** scans the image used by the running Compose control plane. The report records the
   Docker image ID, the config digest verified against Trivy output, the scan
   time, severity counts, and the critical limit. An image with a critical count
   above the limit fails. The default limit is zero. Cluster-wide scanning is
