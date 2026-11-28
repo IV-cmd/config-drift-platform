@@ -2,7 +2,7 @@ PYTHON ?= python3.12
 COMPOSE = docker compose -f deploy/docker-compose.yml
 COLLECT_COMPOSE = $(COMPOSE) -f deploy/collect.compose.yml
 
-.PHONY: dev collect-dev collect migrate drift test lint
+.PHONY: dev collect-dev collect migrate drift drift-smoke test lint
 
 dev:
 	$(COMPOSE) up --build --detach --wait
@@ -19,6 +19,9 @@ migrate:
 drift: migrate
 	@curl -fsS -X POST http://127.0.0.1:8000/api/v1/drift/evaluate
 	@printf '\n'
+
+drift-smoke: collect-dev
+	$(PYTHON) scripts/drift_smoke.py
 
 test:
 	cd control-plane && $(PYTHON) -m pytest
