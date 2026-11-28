@@ -5,7 +5,7 @@ from typing import Any
 from ansible_runner import run
 
 from app.services.ansible import host_facts
-from app.services.collection import CollectionError, Observation
+from app.services.collection import CollectionError, Observation, PartialCollection
 
 
 def collect_ansible(playbook: Path | None, inventory: Path | None) -> list[Observation]:
@@ -43,18 +43,26 @@ def collect_ansible(playbook: Path | None, inventory: Path | None) -> list[Obser
             timeout=60,
         )
 
+    completed: dict[str, list[Observation]] = {}
+    for host in sorted(processed - errors.keys()):
+        try:
+            completed[f"host/{host}"] = host_facts(host, gathered[host])
+        except KeyError as error:
+            errors[host] = f"Required fact missing ({error})"
+
+    observations = [fact for facts in completed.values() for fact in facts]
     if errors:
         summary = ", ".join(
             f"{host}: {error}" for host, error in sorted(errors.items())
         )
-        raise CollectionError(
-            summary, status="partial" if processed - errors.keys() else "failed"
-        )
-    if runner.rc != 0 or not processed:
+        if completed:
+            raise PartialCollection(
+                summary, completed_subjects=list(completed), observations=observations
+            )
+        raise CollectionError(summary)
+    if runner.rc != 0 or not completed:
         raise CollectionError(
             f"Ansible returned no complete inventory run ({runner.status})"
         )
 
-    return [
-        fact for host in sorted(processed) for fact in host_facts(host, gathered[host])
-    ]
+    return observations

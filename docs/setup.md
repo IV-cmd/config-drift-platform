@@ -35,7 +35,9 @@ docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml start 
 ```
 
 Look for a `partial` run naming `vm-b`. Query the returned ID with
-`GET /api/v1/facts?collection_run_id=<id>` and expect an empty list.
+`GET /api/v1/facts?collection_run_id=<id>` and expect an empty list. The facts
+API serves complete snapshots. The run keeps observations from completed hosts
+for drift evaluation.
 
 ## Use other targets
 

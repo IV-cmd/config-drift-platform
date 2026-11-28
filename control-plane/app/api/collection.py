@@ -67,7 +67,14 @@ def list_facts(
     offset: Offset = 0,
 ) -> list[Fact]:
     engine: Engine = request.app.state.engine
-    query = select(Fact).order_by(Fact.id.desc()).limit(limit).offset(offset)
+    query = (
+        select(Fact)
+        .join(CollectionRun)
+        .where(CollectionRun.status == "ok")
+        .order_by(Fact.id.desc())
+        .limit(limit)
+        .offset(offset)
+    )
     if source is not None:
         query = query.where(Fact.source == source)
     if subject is not None:

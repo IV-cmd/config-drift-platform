@@ -36,11 +36,17 @@ refer to the same target across runs.
 | `package.openssh-server.version` | Sorted unique installed versions from `package_facts`, when installed. |
 | `package.python3.version` | Sorted unique installed versions from `package_facts`, when installed. |
 
+The Compose SSH targets are containers. Their kernel fact reflects the Docker
+host kernel as seen from inside each container.
+
 ## Run outcomes
 
 - `ok` means source collection completed and the run plus its facts committed together.
 - `partial` means at least one Ansible target completed and at least one failed.
-  The run retains the error and publishes zero facts.
+  The run retains the error, the completed subjects, and their observations.
+  The facts API serves complete snapshots. Drift evaluation can read partial
+  observations for the recorded subjects. Older partial runs have no subject
+  coverage and leave every managed subject unverified.
 - `failed` means collection or persistence failed. The run retains the error and
   publishes zero facts when Postgres is available to record it.
 
