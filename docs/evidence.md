@@ -39,8 +39,8 @@ same settings.
 
 ## What each collector measures
 
-- **Trivy** scans the image used by the running Compose control plane. The report records the
-  Docker image ID, the config digest verified against Trivy output, the scan
+- **Trivy** scans the image used by the running Compose control plane. The
+  report records the Docker image ID, the config digest verified against Trivy output, the scan
   time, severity counts, and the critical limit. An image with a critical count
   above the limit fails. The default limit is zero. Cluster-wide scanning is
   on the roadmap.
@@ -74,6 +74,14 @@ The demo stack runs MinIO on the private Compose network. `make evidence-dev`
 generates local credentials in the ignored `deploy/.env.evidence` file.
 Retention and evidence collection are manual commands. Scheduled collection
 is on the roadmap.
+
+Stop the demo stack with the evidence overlay included. This keeps the
+Postgres and MinIO volumes available for the next run.
+
+```sh
+docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml \
+  --env-file deploy/.env.evidence -f deploy/evidence.compose.yml down
+```
 
 ## Audit history
 
