@@ -109,7 +109,7 @@ def get_report(
     if format == "json":
         return report
     return Response(
-        _markdown(report),
+        _markdown(request, report),
         media_type="text/markdown",
         headers={
             "Content-Disposition": f'attachment; filename="evidence-{report.run.id}.md"'
@@ -117,7 +117,7 @@ def get_report(
     )
 
 
-def _markdown(report: EvidenceReport) -> str:
+def _markdown(request: Request, report: EvidenceReport) -> str:
     run = report.run
     lines = [
         f"# Compliance evidence run {run.id}",
@@ -151,10 +151,13 @@ def _markdown(report: EvidenceReport) -> str:
         )
         report_id = item.detail.get("report_id")
         if type(report_id) is int:
-            path = f"/api/v1/drift/reports/{report_id}"
-            lines.append(f"[Drift report {report_id}]({path})")
+            drift_url = request.url_for("drift_report", report_id=report_id)
+            lines.append(f"[Drift report {report_id}]({drift_url})")
             if item.category == "remediation":
-                lines.append(f"[Remediation history]({path}/remediations)")
+                history_url = request.url_for(
+                    "remediation_history", report_id=report_id
+                )
+                lines.append(f"[Remediation history]({history_url})")
             lines.append("")
         lines.extend(
             f"    {line}" for line in json.dumps(item.detail, indent=2).splitlines()

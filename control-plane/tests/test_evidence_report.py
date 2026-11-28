@@ -84,6 +84,8 @@ def test_partial_report_keeps_findings_and_remediation_history(
             download.headers["Content-Disposition"]
             == f'attachment; filename="evidence-{partial.id}.md"'
         )
-        assert f"[Drift report {report.id}]" in download.text
+        report_url = f"http://testserver/api/v1/drift/reports/{report.id}"
+        assert f"[Drift report {report.id}]({report_url})" in download.text
+        assert f"[Remediation history]({report_url}/remediations)" in download.text
         assert "example-binding" in download.text
     engine.dispose()

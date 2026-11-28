@@ -94,7 +94,11 @@ def trigger(
         raise HTTPException(status.HTTP_409_CONFLICT, str(error)) from error
 
 
-@router.get("/{report_id}/remediations", response_model=list[RemediationResponse])
+@router.get(
+    "/{report_id}/remediations",
+    response_model=list[RemediationResponse],
+    name="remediation_history",
+)
 def list_remediations(
     request: Request,
     report_id: Annotated[int, Path(ge=1)],

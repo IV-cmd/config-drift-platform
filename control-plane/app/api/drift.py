@@ -70,7 +70,7 @@ def list_reports(
         return list(session.scalars(query.limit(limit).offset(offset)))
 
 
-@router.get("/reports/{report_id}", response_model=ReportResponse)
+@router.get("/reports/{report_id}", response_model=ReportResponse, name="drift_report")
 def get_report(
     request: Request, report_id: Annotated[int, Path(ge=1)]
 ) -> DriftEvaluation:
