@@ -57,3 +57,28 @@ jobs:
       - name: Show Compose logs
         if: failure()
         run: docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml logs --no-color
+
+  helm:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Lint and render the kind chart
+        run: |
+          archive="$RUNNER_TEMP/helm-v3.19.5-linux-amd64.tar.gz"
+          curl -fsSL --retry 3 https://get.helm.sh/helm-v3.19.5-linux-amd64.tar.gz -o "$archive"
+          echo "a0a5e8c592ed3f376ac110715eff214730c7422f9a44d96cf98117d2b8b0e6c0  $archive" | sha256sum --check
+          tar -xzf "$archive" -C "$RUNNER_TEMP" linux-amd64/helm
+          helm="$RUNNER_TEMP/linux-amd64/helm"
+          umask 077
+          password_file=$(mktemp)
+          trap 'rm -f "$password_file"' EXIT
+          openssl rand -hex 24 | tr -d '\n' > "$password_file"
+          "$helm" lint deploy/chart --set-file "postgresPassword=$password_file"
+          "$helm" template config-drift deploy/chart --set-file "postgresPassword=$password_file" >/dev/null
+          if "$helm" template config-drift deploy/chart >/dev/null 2>"$RUNNER_TEMP/helm-error"; then
+            echo "Chart rendered without the required database password" >&2
+            exit 1
+          fi
+          grep -F 'Set postgresPassword to a generated lab password' "$RUNNER_TEMP/helm-error"

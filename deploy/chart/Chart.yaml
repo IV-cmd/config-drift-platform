@@ -1,0 +1,5 @@
+apiVersion: v2
+name: config-drift
+description: Single-node kind lab for the Config-Drift control plane
+type: application
+version: 0.1.0
