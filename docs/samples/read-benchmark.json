@@ -1,0 +1,226 @@
+{
+  "started_at": "2026-11-29T07:02:44.358998+00:00",
+  "finished_at": "2026-11-29T07:02:55.873928+00:00",
+  "paths": {
+    "facts": "/api/v1/facts?source=ansible&collection_run_id=90",
+    "drift": "/api/v1/drift/reports/35",
+    "evidence": "/api/v1/evidence/runs/15"
+  },
+  "requests_per_route_per_trial": 240,
+  "results": {
+    "1": {
+      "median_requests_per_second": 377.59,
+      "trials": [
+        {
+          "requests": 720,
+          "elapsed_seconds": 1.863947,
+          "requests_per_second": 386.28,
+          "http_statuses": {
+            "200": 720
+          },
+          "routes": {
+            "facts": {
+              "p50_ms": 2.408,
+              "p95_ms": 3.212,
+              "p99_ms": 4.129,
+              "response_bytes": [
+                2609
+              ]
+            },
+            "drift": {
+              "p50_ms": 1.793,
+              "p95_ms": 2.801,
+              "p99_ms": 3.808,
+              "response_bytes": [
+                450
+              ]
+            },
+            "evidence": {
+              "p50_ms": 3.169,
+              "p95_ms": 4.345,
+              "p99_ms": 4.984,
+              "response_bytes": [
+                16447
+              ]
+            }
+          }
+        },
+        {
+          "requests": 720,
+          "elapsed_seconds": 1.928183,
+          "requests_per_second": 373.41,
+          "http_statuses": {
+            "200": 720
+          },
+          "routes": {
+            "facts": {
+              "p50_ms": 2.456,
+              "p95_ms": 3.156,
+              "p99_ms": 3.781,
+              "response_bytes": [
+                2609
+              ]
+            },
+            "drift": {
+              "p50_ms": 1.919,
+              "p95_ms": 2.715,
+              "p99_ms": 3.226,
+              "response_bytes": [
+                450
+              ]
+            },
+            "evidence": {
+              "p50_ms": 3.308,
+              "p95_ms": 4.335,
+              "p99_ms": 5.314,
+              "response_bytes": [
+                16447
+              ]
+            }
+          }
+        },
+        {
+          "requests": 720,
+          "elapsed_seconds": 1.90683,
+          "requests_per_second": 377.59,
+          "http_statuses": {
+            "200": 720
+          },
+          "routes": {
+            "facts": {
+              "p50_ms": 2.355,
+              "p95_ms": 3.11,
+              "p99_ms": 4.02,
+              "response_bytes": [
+                2609
+              ]
+            },
+            "drift": {
+              "p50_ms": 1.829,
+              "p95_ms": 2.825,
+              "p99_ms": 3.211,
+              "response_bytes": [
+                450
+              ]
+            },
+            "evidence": {
+              "p50_ms": 3.165,
+              "p95_ms": 4.31,
+              "p99_ms": 7.919,
+              "response_bytes": [
+                16447
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "8": {
+      "median_requests_per_second": 395.67,
+      "trials": [
+        {
+          "requests": 720,
+          "elapsed_seconds": 1.854727,
+          "requests_per_second": 388.2,
+          "http_statuses": {
+            "200": 720
+          },
+          "routes": {
+            "facts": {
+              "p50_ms": 17.372,
+              "p95_ms": 36.784,
+              "p99_ms": 45.013,
+              "response_bytes": [
+                2609
+              ]
+            },
+            "drift": {
+              "p50_ms": 16.226,
+              "p95_ms": 32.002,
+              "p99_ms": 55.169,
+              "response_bytes": [
+                450
+              ]
+            },
+            "evidence": {
+              "p50_ms": 20.191,
+              "p95_ms": 44.165,
+              "p99_ms": 68.272,
+              "response_bytes": [
+                16447
+              ]
+            }
+          }
+        },
+        {
+          "requests": 720,
+          "elapsed_seconds": 1.815461,
+          "requests_per_second": 396.59,
+          "http_statuses": {
+            "200": 720
+          },
+          "routes": {
+            "facts": {
+              "p50_ms": 17.541,
+              "p95_ms": 37.173,
+              "p99_ms": 59.37,
+              "response_bytes": [
+                2609
+              ]
+            },
+            "drift": {
+              "p50_ms": 15.874,
+              "p95_ms": 32.809,
+              "p99_ms": 57.636,
+              "response_bytes": [
+                450
+              ]
+            },
+            "evidence": {
+              "p50_ms": 20.157,
+              "p95_ms": 37.958,
+              "p99_ms": 59.259,
+              "response_bytes": [
+                16447
+              ]
+            }
+          }
+        },
+        {
+          "requests": 720,
+          "elapsed_seconds": 1.81971,
+          "requests_per_second": 395.67,
+          "http_statuses": {
+            "200": 720
+          },
+          "routes": {
+            "facts": {
+              "p50_ms": 16.459,
+              "p95_ms": 35.124,
+              "p99_ms": 61.018,
+              "response_bytes": [
+                2609
+              ]
+            },
+            "drift": {
+              "p50_ms": 16.219,
+              "p95_ms": 32.72,
+              "p99_ms": 41.296,
+              "response_bytes": [
+                450
+              ]
+            },
+            "evidence": {
+              "p50_ms": 19.889,
+              "p95_ms": 43.516,
+              "p99_ms": 65.99,
+              "response_bytes": [
+                16447
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

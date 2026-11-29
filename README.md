@@ -7,8 +7,9 @@ supported Ansible finding. FastAPI saves the snapshots, drift reports, and
 remediation attempts in Postgres. The evidence report ties those records to
 Trivy, RBAC, NetworkPolicy, TLS expiry, and MinIO retention observations.
 
-Read about the design decisions behind evidence, remediation, and snapshot
-history in the [interview writeup](docs/interview.md).
+[Run the demo](#run-the-full-demo) · [Architecture](#architecture) ·
+[Live Grafana](#live-metrics) · [Benchmark](#local-read-benchmark) ·
+[Audit artifacts](#audit-artifacts)
 
 ## Run the full demo
 
@@ -31,6 +32,25 @@ next report against the exact post-action collection run. It then migrates
 that snapshot export to cold storage and writes the drift and evidence
 reports under `demo-output/run-*/`.
 
+### What the run looks like
+
+Excerpt from a real run on an already-bootstrapped lab. Setup and collection
+lines are omitted, and the final output path is relative to the checkout.
+
+```text
+Report 34 matched {"mismatch": [], "missing": [], "unexpected": [], "unverified": []}
+Report 35 matched {"mismatch": [{"actual": "debug", "expected": "info", "key": "config.log_level", "source": "ansible", "subject": "host/vm-a"}], "missing": [], "unexpected": [], "unverified": []}
+Remediation 4 succeeded. Verification run 90.
+Ansible run 90 recorded facts from vm-a and vm-b
+Report 36 matched {"mismatch": [], "missing": [], "unexpected": [], "unverified": []}
+Evidence run 15 was ok. Reports in demo-output/run-_aqbbgn4.
+```
+
+The run took **35.0 s** with cached images and an existing kind cluster.
+Report 36 used snapshot 90, and MinIO verified its cold copy before
+deleting the hot copy. All five evidence collectors completed. Trivy recorded
+a failing item with three critical findings against a limit of zero.
+
 Use a trusted local lab. The demo enables the Ansible write endpoint and
 uses a zero-day retention test policy. Run `make evidence-dev` afterward to
 restore the defaults. Keep the generated desired-state file while the demo
@@ -41,32 +61,131 @@ other `vm-a` facts once because the kernel and package versions vary by host.
 ## Architecture
 
 ```mermaid
-flowchart LR
-    Kind["Kubernetes"] --> Collect["FastAPI fact collection"]
-    VMs["SSH targets via Ansible"] --> Collect
-    Collect --> DB[("Postgres snapshots and history")]
-    DB --> Compare["Drift comparator"]
-    Desired["Desired-state YAML"] --> Compare
-    Compare --> Reports["Saved drift reports"]
-    Reports --> Repair["Operator-triggered remediation"]
-    Repair --> VMs
-    Repair -->|Preflight and verification| Collect
-    Repair -->|Audit record| DB
-    Reports --> Evidence["Evidence CLI and audit reports"]
-    DB --> Evidence
-    Kind -->|RBAC, policy and TLS| Evidence
-    Trivy["Trivy image scan"] --> Evidence
-    DB -->|Snapshot exports| MinIO[("MinIO hot and cold buckets")]
-    MinIO -->|Retention receipts| Evidence
-    Terraform["Terraform"] -->|Snapshot buckets| MinIO
-    Terraform -->|Evidence RBAC| Kind
-    Terraform --> State[("MinIO state and lock")]
-    Vault["Vault KV"] -->|Runtime secret reads| Jenkins["Jenkins CI"]
-    Jenkins -->|Collection smoke| Collect
-    DB --> Metrics["FastAPI /metrics"]
-    Metrics -->|Scrape| Prometheus["Prometheus"]
-    Prometheus --> Grafana["Grafana SLO dashboard"]
+flowchart TB
+    K8s["Kubernetes"] & VM["VMs over SSH"] --> Collect["Collect facts"]
+    Collect --> Snapshots[("Fact snapshots")]
+    Snapshots & YAML["Desired-state YAML"] --> Compare["Evaluate drift"]
+    Compare --> Drift[("Drift reports")]
+    Drift --> Repair["Operator-triggered Ansible repair"]
+    Repair --> History[("Remediation attempts")]
+    Drift & History --> Evidence["Evidence CLI"]
+    Checks["Trivy, RBAC, NetworkPolicy, TLS"] --> Evidence
+    MinIO[("MinIO retention receipts")] --> Evidence
+    Evidence --> Reports[("Evidence runs and items")]
 ```
+
+FastAPI handles collection, drift evaluation, and remediation. Postgres
+stores the snapshots, drift reports, remediation attempts, and evidence.
+MinIO keeps snapshot exports and migration receipts.
+
+### Provisioning, CI, and monitoring
+
+```mermaid
+flowchart LR
+    Terraform -->|State and lock| State[("MinIO state bucket")]
+    Terraform -->|Provisions| Lab["Snapshot buckets and Kubernetes RBAC"]
+    Jenkins -->|Reads secrets at runtime| Vault["Vault KV"]
+    Jenkins -->|Tests and collection smoke| API["FastAPI"]
+    Prometheus -->|Scrapes /metrics| API
+    Grafana -->|Queries time series| Prometheus
+```
+
+[Terraform](infra/terraform/README.md) · [Jenkins and Vault](docs/jenkins-vault.md) ·
+[Metrics and SLOs](docs/slo.md)
+
+### Follow a repair through the code
+
+```mermaid
+sequenceDiagram
+    participant Demo as make demo
+    participant API as FastAPI
+    participant DB as Postgres
+    participant VM as Ansible inventory
+    Demo->>API: Evaluate drift
+    API->>DB: Save report with input snapshot IDs
+    Demo->>API: Request repair for a saved finding
+    API->>VM: Read both hosts for preflight
+    API->>DB: Save the preflight snapshot
+    alt Finding still matches the live state
+        API->>VM: Set the log level on vm-a
+        API->>VM: Read both hosts again
+        API->>DB: Record verification snapshot and outcome
+        Demo->>API: Evaluate again and check the snapshot ID
+    else Finding is stale or the host cannot be verified
+        API-->>Demo: Refuse the write
+    end
+```
+
+| Follow | Code |
+|---|---|
+| Normalize facts and retain observations from completed subjects | [Collection service](control-plane/app/services/collection.py) |
+| Compare only covered subjects and save the exact snapshot IDs | [Drift evaluation](control-plane/app/services/drift_evaluation.py) · [Comparator](control-plane/app/services/drift.py) |
+| Allow one active remediation per host and verify the repair with a fresh read | [Remediation service](control-plane/app/services/remediation.py) |
+| Record collector health independently of item verdicts | [Evidence service](control-plane/app/services/evidence_runs.py) |
+| Verify the cold copy and persist receipts around hot deletion | [Retention service](control-plane/app/services/retention.py) |
+
+The [interview writeup](docs/interview.md) and [learning log](LEARNING_LOG.md)
+explain the tradeoffs behind these paths.
+
+## Live metrics
+
+![Live Grafana capture with a single drift mismatch spike, a completed remediation, a partial Ansible run, and API latency during the benchmark](docs/images/grafana-demo-run.png)
+
+The **Latest drift findings** panel captured one mismatch and then zero.
+**Remediation outcomes** shows the success counter increasing from 2 to 3.
+After the benchmark, stopping `vm-b` produced partial Ansible run 92.
+Restarting it produced successful run 94. The stat panels use rolling
+seven-day queries over the lab's available history. The chart spans
+07:01:35–07:03:30 UTC on 29 November 2026.
+[SLO definitions and reproduction](docs/slo.md) ·
+[Earlier live capture with a Postgres outage](docs/images/grafana-platform.png)
+
+## Local read benchmark
+
+**4,320 measured HTTP reads, all 200.** Increasing concurrency from one to
+eight clients raised median mixed throughput from **378 to 396 requests/s**
+(about 5%) and increased p95 latency on every route.
+
+![Measured p95 latency by route and mixed throughput for one and eight clients](docs/images/read-benchmark.png)
+
+Each cell is the median of the three trials' percentile estimates.
+
+| Database-backed GET | Response size | 1 client p50 / p95 / p99 | 8 clients p50 / p95 / p99 |
+|---|---:|---:|---:|
+| Ansible facts (14 rows) | 2,609 B | 2.4 / 3.2 / 4.0 ms | 17.4 / 36.8 / 59.4 ms |
+| Drift report (one mismatch) | 450 B | 1.8 / 2.8 / 3.2 ms | 16.2 / 32.7 / 55.2 ms |
+| Evidence report (48 items) | 16,447 B | 3.2 / 4.3 / 5.3 ms | 20.2 / 43.5 / 66.0 ms |
+
+<details>
+<summary>Method and reproduction</summary>
+
+Measured on an Ubuntu 22.04 x86-64 VM with 8 vCPUs and 31 GiB RAM using
+Docker 29.9.2, one Uvicorn process, and Postgres 17.12 in Compose. The
+runtime revision was [`213dda5`](https://github.com/IV-cmd/config-drift-platform/commit/213dda5).
+The Python 3.12.16 client and containers shared the VM. The client warmed
+up with 90 reads, then alternated 1 and 8 clients for three trials each.
+Every trial sent 240 requests to each route in equal rotation. Each client
+reused an HTTP connection. Timing covers the full response body and uses
+nearest-rank percentiles. Throughput counts all measured responses over
+each trial's wall-clock time.
+
+Run `make demo` and use your saved verification run, mismatch report, and
+evidence run IDs. The IDs below are from the published measurement.
+
+```sh
+python3.12 scripts/benchmark_reads.py \
+  --collection-run 90 --drift-report 35 --evidence-run 15
+```
+
+The benchmark covers warmed, fixed-size reads over loopback. Collector and
+remediation work ran before the benchmark. Dataset size, concurrent writes,
+network distance, and host contention can change these numbers. Grafana's
+p99 comes from a server-side histogram and a rolling window, while the
+benchmark records client-side latency per request.
+[Benchmark script](scripts/benchmark_reads.py) ·
+[Per-trial measurements and request paths](docs/samples/read-benchmark.json)
+
+</details>
 
 ## Three run modes
 
@@ -161,7 +280,9 @@ when starting the Jenkins build to verify its MinIO and SSH access.
 - Multi-tenant isolation and access controls.
 - Terraform and Ansible desired-state import, OSCAL export, and Alertmanager.
 
-## Live samples
+## Audit artifacts
+
+These saved reports come from the earlier fresh-clone verification run.
 
 - [Drift report 2](docs/samples/drift.json) has one mismatch. On `vm-a`,
   expected `info` differed from observed `debug`.
@@ -170,5 +291,3 @@ when starting the Jenkins build to verify its MinIO and SSH access.
   hot-to-cold receipt. All five collectors completed. The Trivy item still
   failed its critical finding limit. API links inside the sample refer to the
   lab that produced it. The report includes the findings and run IDs offline.
-
-![Grafana SLO panels during a short lab run with an SSH target and Postgres outage](docs/images/grafana-platform.png)
