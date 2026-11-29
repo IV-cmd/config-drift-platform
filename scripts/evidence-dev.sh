@@ -3,10 +3,11 @@ set -euo pipefail
 umask 077
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cluster=${KIND_CLUSTER_NAME:-config-drift}
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 kubectl_demo() {
-    kubectl --context kind-config-drift "$@"
+    kubectl --context "kind-$cluster" "$@"
 }
 
 source "$repo_root/scripts/evidence-env.sh"
@@ -23,7 +24,7 @@ if [[ -z $(kubectl_demo -n evidence-demo get secret demo-tls -o name --ignore-no
         --cert="$tmp/demo.crt" --key="$tmp/demo.key"
 fi
 
-kind get kubeconfig --internal --name config-drift > "$tmp/internal"
+kind get kubeconfig --internal --name "$cluster" > "$tmp/internal"
 {
     kubectl --kubeconfig "$tmp/internal" config view --raw -o 'jsonpath={.clusters[0].cluster.server}{"\n"}'
     kubectl --kubeconfig "$tmp/internal" config view --raw -o 'jsonpath={.clusters[0].cluster.certificate-authority-data}{"\n"}'

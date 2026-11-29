@@ -1,6 +1,10 @@
 import json
+import os
 import subprocess
 from urllib.request import urlopen
+
+make = ("make", "--silent", "--no-print-directory")
+api = "http://127.0.0.1:8000/api/v1"
 
 _replica_mismatch = {
     "source": "k8s",
@@ -16,7 +20,7 @@ def scale(replicas: int) -> None:
         [
             "kubectl",
             "--context",
-            "kind-config-drift",
+            f"kind-{os.environ.get('KIND_CLUSTER_NAME', 'config-drift')}",
             "--namespace",
             "default",
             "scale",
@@ -29,7 +33,7 @@ def scale(replicas: int) -> None:
 
 def collect() -> dict[str, int]:
     result = subprocess.run(
-        ["make", "--silent", "--no-print-directory", "collect"],
+        [*make, "collect"],
         stdout=subprocess.PIPE,
         text=True,
     )
@@ -39,11 +43,15 @@ def collect() -> dict[str, int]:
     return {run["source"]: run["id"] for run in runs}
 
 
+def ssh_facts(run_id: int) -> list[dict]:
+    with urlopen(
+        f"{api}/facts?source=ansible&collection_run_id={run_id}", timeout=10
+    ) as response:
+        return json.load(response)
+
+
 def check_ssh_subjects(run_id: int) -> None:
-    params = f"source=ansible&collection_run_id={run_id}"
-    url = f"http://127.0.0.1:8000/api/v1/facts?{params}"
-    with urlopen(url, timeout=10) as response:
-        subjects = {fact["subject"] for fact in json.load(response)}
+    subjects = {fact["subject"] for fact in ssh_facts(run_id)}
     if subjects != {"host/vm-a", "host/vm-b"}:
         raise SystemExit(
             f"Expected vm-a and vm-b in Ansible run {run_id}. Found {sorted(subjects)}"
@@ -51,15 +59,20 @@ def check_ssh_subjects(run_id: int) -> None:
     print(f"Ansible run {run_id} recorded facts from vm-a and vm-b", flush=True)
 
 
-def check_report(mismatches: list[dict[str, str | int]]) -> None:
-    runs = collect()
+def check_report(
+    runs: dict[str, int],
+    mismatches: list[dict[str, str | int]],
+    *,
+    ansible_managed: bool = False,
+) -> dict:
     check_ssh_subjects(runs["ansible"])
-    response = subprocess.check_output(
-        ["make", "--no-print-directory", "drift"], text=True
-    )
+    response = subprocess.check_output([*make, "drift"], text=True)
     evaluation = json.loads(response)
-    if evaluation["sources"]["k8s"]["snapshot_id"] != runs["k8s"]:
-        raise SystemExit(f"Report used a different Kubernetes snapshot: {response}")
+    for source, run_id in runs.items():
+        coverage = evaluation["sources"][source]
+        snapshot = run_id if source == "k8s" or ansible_managed else None
+        if coverage["latest_run_id"] != run_id or coverage["snapshot_id"] != snapshot:
+            raise SystemExit(f"Report used a different {source} snapshot: {response}")
     expected = {
         "missing": [],
         "mismatch": mismatches,
@@ -70,16 +83,17 @@ def check_report(mismatches: list[dict[str, str | int]]) -> None:
     if json.dumps(evaluation["report"], sort_keys=True) != expected_json:
         raise SystemExit(f"Expected {expected_json}\nReceived {response.strip()}")
     print(f"Report {evaluation['id']} matched {expected_json}", flush=True)
+    return evaluation
 
 
 def main() -> None:
-    check_report([])
+    check_report(collect(), [])
     try:
         scale(3)
-        check_report([_replica_mismatch])
+        check_report(collect(), [_replica_mismatch])
     finally:
         scale(2)
-    check_report([])
+    check_report(collect(), [])
 
 
 if __name__ == "__main__":

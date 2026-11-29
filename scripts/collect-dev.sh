@@ -2,6 +2,7 @@
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cluster=${KIND_CLUSTER_NAME:-config-drift}
 bash "$repo_root/scripts/platform-env.sh"
 files=(--env-file "$repo_root/deploy/.env.platform" -f "$repo_root/deploy/docker-compose.yml"
     -f "$repo_root/deploy/collect.compose.yml")
@@ -12,13 +13,13 @@ compose() {
     docker compose "${files[@]}" "$@"
 }
 
-if ! kind get clusters | grep -Fxq config-drift; then
+if ! kind get clusters | grep -Fxq -- "$cluster"; then
     "$repo_root/scripts/bootstrap-kind.sh"
 fi
-kubectl --context kind-config-drift apply -f "$repo_root/deploy/kind/drift-demo.yml"
+kubectl --context "kind-$cluster" apply -f "$repo_root/deploy/kind/drift-demo.yml"
 compose up --build --detach --wait
 
-kind get kubeconfig --internal --name config-drift | compose exec -T control-plane sh -ec '
+kind get kubeconfig --internal --name "$cluster" | compose exec -T control-plane sh -ec '
     umask 077
     mkdir -p ~/.kube ~/.ssh
     cat > ~/.kube/config
