@@ -46,6 +46,7 @@ evidence-dev:
 	bash scripts/evidence-dev.sh
 
 evidence: migrate
+	@command -v "$(PYTHON)" >/dev/null || { printf '%s\n' 'Use Python 3.12 or set PYTHON to the venv interpreter.' >&2; exit 1; }
 	@$(PYTHON) control-plane/app/collectors/trivy.py \
 		"$$($(EVIDENCE_COMPOSE) ps -q control-plane)" | \
 		$(EVIDENCE_COMPOSE) exec -T control-plane python -m app.evidence_cli
@@ -70,3 +71,7 @@ tf-apply:
 .PHONY: ci-dev
 ci-dev:
 	bash scripts/ci-dev.sh
+
+.PHONY: observability
+observability:
+	$(COMPOSE) -f deploy/observability.compose.yml up -d --no-deps prometheus grafana

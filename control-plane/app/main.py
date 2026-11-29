@@ -12,6 +12,7 @@ from app.api.drift import router as drift_router
 from app.api.evidence import router as evidence_router
 from app.api.health import router as health_router
 from app.api.remediation import router as remediation_router
+from app.metrics import install_metrics
 from app.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -37,11 +38,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None,
     )
     app.state.settings = config
-    app.include_router(health_router)
-    app.include_router(collection_router)
-    app.include_router(drift_router)
-    app.include_router(evidence_router)
-    app.include_router(remediation_router)
+    routers = (
+        health_router,
+        collection_router,
+        drift_router,
+        evidence_router,
+        remediation_router,
+    )
+    for router in routers:
+        app.include_router(router)
+    install_metrics(app, routers)
 
     @app.exception_handler(SQLAlchemyError)
     async def database_error(_request: Request, error: SQLAlchemyError) -> JSONResponse:
