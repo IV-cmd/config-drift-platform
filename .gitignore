@@ -24,3 +24,4 @@ crash.*.log
 
 *.retry
 .ansible/
+/demo-output/

@@ -24,6 +24,10 @@ drift: migrate
 drift-smoke: collect-dev
 	$(PYTHON) scripts/drift_smoke.py
 
+.PHONY: demo
+demo:
+	$(PYTHON) scripts/demo.py
+
 test:
 	cd control-plane && $(PYTHON) -m pytest
 
