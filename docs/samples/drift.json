@@ -1,0 +1,38 @@
+{
+  "id": 2,
+  "evaluated_at": "2026-11-29T05:12:35.371737Z",
+  "sources": {
+    "k8s": {
+      "status": "ok",
+      "latest_run_id": 3,
+      "snapshot_id": 3,
+      "error": null
+    },
+    "ansible": {
+      "status": "ok",
+      "latest_run_id": 4,
+      "snapshot_id": 4,
+      "error": null
+    }
+  },
+  "counts": {
+    "missing": 0,
+    "mismatch": 1,
+    "unexpected": 0,
+    "unverified": 0
+  },
+  "report": {
+    "missing": [],
+    "mismatch": [
+      {
+        "source": "ansible",
+        "subject": "host/vm-a",
+        "key": "config.log_level",
+        "expected": "info",
+        "actual": "debug"
+      }
+    ],
+    "unexpected": [],
+    "unverified": []
+  }
+}
