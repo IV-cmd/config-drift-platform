@@ -66,3 +66,7 @@ tf-plan:
 
 tf-apply:
 	bash scripts/terraform.sh apply
+
+.PHONY: ci-dev
+ci-dev:
+	bash scripts/ci-dev.sh

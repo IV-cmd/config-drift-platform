@@ -1,0 +1,37 @@
+services:
+  vault:
+    image: hashicorp/vault:1.21.4@sha256:4e33b126a59c0c333b76fb4e894722462659a6bec7c48c9ee8cea56fccfd2569
+    command:
+      - sh
+      - -ec
+      - exec vault server -dev -dev-no-store-token -dev-listen-address=0.0.0.0:8200 >/dev/null
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: ${VAULT_DEV_ROOT_TOKEN_ID:?Run make ci-dev}
+      VAULT_ADDR: http://127.0.0.1:8200
+    networks: [ci]
+
+  jenkins:
+    build: jenkins
+    environment:
+      VAULT_ADDR: http://vault:8200
+      CI_DOCKER_NETWORK: config-drift-platform_ci
+    group_add:
+      - "${DOCKER_GID:?Run make ci-dev}"
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jenkins-home:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - type: bind
+        source: ./.env.jenkins-token
+        target: /run/secrets/vault-token
+        read_only: true
+        bind:
+          create_host_path: false
+    networks: [ci, default]
+
+volumes:
+  jenkins-home:
+
+networks:
+  ci:
