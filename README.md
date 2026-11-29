@@ -7,6 +7,9 @@ supported Ansible finding. FastAPI saves the snapshots, drift reports, and
 remediation attempts in Postgres. The evidence report ties those records to
 Trivy, RBAC, NetworkPolicy, TLS expiry, and MinIO retention observations.
 
+Read about the design decisions behind evidence, remediation, and snapshot
+history in the [interview writeup](docs/interview.md).
+
 ## Run the full demo
 
 Install Docker with Compose v2, Make, Bash, curl, OpenSSL, Python 3.12,
