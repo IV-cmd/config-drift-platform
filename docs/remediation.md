@@ -12,7 +12,7 @@ the mutation endpoint enabled and the M3 demo manifest mounted.
 
 ```sh
 ANSIBLE_REMEDIATION_ENABLED=true DRIFT_MANIFEST=./remediation-demo.yml make collect-dev
-docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml \
+docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml \
   exec -T --user collector vm-a sh -c \
   'printf "%s\n" debug > /home/collector/demo-log-level.conf'
 make collect

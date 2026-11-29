@@ -9,17 +9,12 @@ kubectl_demo() {
     kubectl --context kind-config-drift "$@"
 }
 
-if [[ ! -e "$repo_root/deploy/.env.evidence" ]]; then
-    access_key=$(openssl rand -hex 12)
-    secret_key=$(openssl rand -hex 24)
-    {
-        printf 'RETENTION_ACCESS_KEY=%s\n' "$access_key"
-        printf 'RETENTION_SECRET_KEY=%s\n' "$secret_key"
-    } > "$tmp/evidence-env"
-    install -m 600 "$tmp/evidence-env" "$repo_root/deploy/.env.evidence"
-fi
+source "$repo_root/scripts/evidence-env.sh"
 
 EVIDENCE_DEV=1 "$repo_root/scripts/collect-dev.sh"
+if [[ ${EVIDENCE_MANAGED_RBAC:-0} != 1 ]]; then
+    kubectl_demo apply -f "$repo_root/deploy/kind/evidence-rbac.yml"
+fi
 kubectl_demo apply -f "$repo_root/deploy/kind/evidence-demo.yml"
 if [[ -z $(kubectl_demo -n evidence-demo get secret demo-tls -o name --ignore-not-found) ]]; then
     openssl req -x509 -newkey ed25519 -noenc -days 20 -subj /CN=evidence-demo \
@@ -33,7 +28,7 @@ kind get kubeconfig --internal --name config-drift > "$tmp/internal"
     kubectl --kubeconfig "$tmp/internal" config view --raw -o 'jsonpath={.clusters[0].cluster.server}{"\n"}'
     kubectl --kubeconfig "$tmp/internal" config view --raw -o 'jsonpath={.clusters[0].cluster.certificate-authority-data}{"\n"}'
     kubectl_demo -n evidence-demo create token evidence-reader
-} | docker compose -f "$repo_root/deploy/docker-compose.yml" \
+} | docker compose --env-file "$repo_root/deploy/.env.platform" -f "$repo_root/deploy/docker-compose.yml" \
     -f "$repo_root/deploy/collect.compose.yml" --env-file "$repo_root/deploy/.env.evidence" \
     -f "$repo_root/deploy/evidence.compose.yml" \
     exec -T control-plane sh -ec 'umask 077; python -c "

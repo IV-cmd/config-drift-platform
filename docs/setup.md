@@ -30,9 +30,9 @@ lists return newest IDs first and accept `limit` (default 100, maximum 500) and
 ## Verify an unreachable host
 
 ```sh
-docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml stop vm-b
+docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml stop vm-b
 curl -fsS -X POST http://localhost:8000/api/v1/collect/ansible
-docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml start vm-b
+docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml start vm-b
 ```
 
 Look for a `partial` run naming `vm-b`. Query the returned ID with
@@ -52,5 +52,21 @@ to FastAPI. The bundled playbook expects the targets to support Ansible's
 trusted host keys for the control-plane user.
 
 Stop the collection stack with
-`docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml down`.
+`docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml down`.
+
+## Upgrade an existing lab
+
+An existing Postgres volume retains the password set when it was initialized.
+For a running M0–M4 lab, update the role over the local database socket before
+restarting the control plane with its generated credential. This preserves the
+fact, drift, remediation and evidence history.
+
+```sh
+bash scripts/platform-env.sh
+source deploy/.env.platform
+printf "ALTER ROLE postgres PASSWORD '%s';\\n" "$POSTGRES_PASSWORD" |
+  docker exec -i -u postgres config-drift-platform-postgres-1 \
+    psql --no-psqlrc -U postgres -d postgres -v ON_ERROR_STOP=1
+make evidence-dev
+```
 Remove the local cluster with `kind delete cluster --name config-drift`.

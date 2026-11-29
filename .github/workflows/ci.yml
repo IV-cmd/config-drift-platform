@@ -16,7 +16,7 @@ jobs:
         image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
         env:
           POSTGRES_DB: config_drift_test
-          POSTGRES_PASSWORD: postgres
+          POSTGRES_HOST_AUTH_METHOD: trust
         ports:
           - 5432/tcp
         options: >-
@@ -31,7 +31,7 @@ jobs:
       - run: make lint PYTHON=python
       - run: make test PYTHON=python
         env:
-          TEST_DATABASE_URL: postgresql+psycopg://postgres:postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/config_drift_test
+          TEST_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:${{ job.services.postgres.ports[5432] }}/config_drift_test
       - run: docker build -t config-drift-control-plane:ci control-plane
 
   drift-smoke:
@@ -56,4 +56,4 @@ jobs:
       - run: make drift-smoke PYTHON=python3
       - name: Show Compose logs
         if: failure()
-        run: docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml logs --no-color
+        run: docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml logs --no-color

@@ -2,7 +2,9 @@
 set -euo pipefail
 
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-files=(-f "$repo_root/deploy/docker-compose.yml" -f "$repo_root/deploy/collect.compose.yml")
+bash "$repo_root/scripts/platform-env.sh"
+files=(--env-file "$repo_root/deploy/.env.platform" -f "$repo_root/deploy/docker-compose.yml"
+    -f "$repo_root/deploy/collect.compose.yml")
 if [[ ${EVIDENCE_DEV:-0} == 1 ]]; then
     files+=(--env-file "$repo_root/deploy/.env.evidence" -f "$repo_root/deploy/evidence.compose.yml")
 fi

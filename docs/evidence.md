@@ -80,7 +80,7 @@ Stop the demo stack with the evidence overlay included. This keeps the
 Postgres and MinIO volumes available for the next run.
 
 ```sh
-docker compose -f deploy/docker-compose.yml -f deploy/collect.compose.yml \
+docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml \
   --env-file deploy/.env.evidence -f deploy/evidence.compose.yml down
 ```
 

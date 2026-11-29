@@ -1,10 +1,11 @@
 PYTHON ?= python3.12
-COMPOSE = docker compose -f deploy/docker-compose.yml
+COMPOSE = docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml
 COLLECT_COMPOSE = $(COMPOSE) -f deploy/collect.compose.yml
 
 .PHONY: dev collect-dev collect migrate drift drift-smoke test lint
 
 dev:
+	@bash scripts/platform-env.sh
 	$(COMPOSE) up --build --detach --wait
 
 collect-dev:
@@ -55,3 +56,13 @@ retention-stage: migrate
 
 retention: migrate
 	@$(EVIDENCE_COMPOSE) exec -T control-plane python -m app.retention_cli "$$RUN_ID"
+
+.PHONY: tf-init tf-plan tf-apply
+tf-init:
+	bash scripts/terraform.sh init
+
+tf-plan:
+	bash scripts/terraform.sh plan
+
+tf-apply:
+	bash scripts/terraform.sh apply

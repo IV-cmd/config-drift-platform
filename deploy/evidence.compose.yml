@@ -9,6 +9,8 @@ services:
       TRIVY_CRITICAL_LIMIT: ${TRIVY_CRITICAL_LIMIT:-0}
 
   minio:
+    ports:
+      - "127.0.0.1:9000:9000"
     build:
       context: minio
     image: config-drift-minio:dev

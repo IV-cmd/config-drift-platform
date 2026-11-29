@@ -7,7 +7,7 @@ services:
     ports:
       - "127.0.0.1:8000:8000"
     environment:
-      DATABASE_URL: postgresql+psycopg://postgres:postgres@postgres:5432/config_drift?connect_timeout=2
+      DATABASE_URL: postgresql+psycopg://postgres:${POSTGRES_PASSWORD:?Run make dev}@postgres:5432/config_drift?connect_timeout=2
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
     depends_on:
       postgres:
@@ -26,7 +26,7 @@ services:
     image: postgres:17.12-bookworm@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
     environment:
       POSTGRES_DB: config_drift
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Run make dev}
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
