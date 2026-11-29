@@ -1,3 +1,7 @@
 # Learning log
 
 - M0 — Verify what you install. Check the local version with `pip show`, verify the publisher on PyPI, and read the caller's source at the installed version. Starlette 1.10.0 prefers `httpx2` in `TestClient`, and PyPI identifies `pydantic/httpx2` as the publisher of the 2.16.2 wheel. [Starlette source](https://github.com/Kludex/starlette/blob/1.10.0/starlette/testclient.py#L27-L44) · [PyPI wheel provenance](https://pypi.org/project/httpx2/2.16.2/#httpx2-2.16.2-py3-none-any.whl)
+
+- M5 — An existing object needs to be adopted into Terraform state. The first apply ran into a namespace already installed by M4. Importing the namespace and RBAC let Terraform manage them without deleting the fixtures. The live lock test exercised a rejected competing write and a successful retry after release. [Reproduce the Terraform checks](infra/terraform/README.md)
+- M5 — A Vault token authenticates Jenkins to one KV path. Jenkins uses the response to start disposable PostgreSQL and authenticate to local services in the smoke. This demonstrates runtime retrieval and leaves provisioning of the development credentials with the lab setup. [Jenkins and Vault flow](docs/jenkins-vault.md)
+- M5 — Count each outcome at the boundary that records it. Stopping `vm-b` produced a persisted partial fact run, while stopping Postgres produced a 503 on an API read. Database-backed counters include evidence from the CLI. The request histogram measures what the running API receives. [SLIs and reproduction](docs/slo.md)

@@ -72,5 +72,12 @@ Object Lock is an object-retention feature with a different purpose. This
 test covers the pinned MinIO Community release in the lab. AWS S3, clustered
 MinIO and outage recovery require their own verification.
 
+In the lab, the lock object was visible while the first apply waited at the
+approval prompt. MinIO returned `PreconditionFailed` to the second process
+until its three-second timeout elapsed. A retry with 60 seconds waited and
+completed after the first apply released the lock. Both snapshot buckets
+were provisioned on empty MinIO storage in a separate run. A final plan
+returned exit 0 against the versioned remote state.
+
 [Terraform S3 backend](https://developer.hashicorp.com/terraform/language/backend/s3) ·
 [AWS conditional write semantics](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html)

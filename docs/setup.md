@@ -53,6 +53,7 @@ trusted host keys for the control-plane user.
 
 Stop the collection stack with
 `docker compose --env-file deploy/.env.platform -f deploy/docker-compose.yml -f deploy/collect.compose.yml down`.
+Remove the local cluster with `kind delete cluster --name config-drift`.
 
 ## Upgrade an existing lab
 
@@ -69,4 +70,3 @@ printf "ALTER ROLE postgres PASSWORD '%s';\\n" "$POSTGRES_PASSWORD" |
     psql --no-psqlrc -U postgres -d postgres -v ON_ERROR_STOP=1
 make evidence-dev
 ```
-Remove the local cluster with `kind delete cluster --name config-drift`.

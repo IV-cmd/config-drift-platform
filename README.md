@@ -6,16 +6,40 @@ The FastAPI control plane collects Kubernetes and VM facts through the Kubernete
 
 ## Architecture
 
-FastAPI and Postgres run in Docker Compose. Running Python directly defaults to a local SQLite file. The collection stack extends Compose with two SSH targets and connects the control plane to kind's Docker network. The architecture diagram is planned for M6.
-
-The optional evidence stack adds MinIO for snapshot exports. Five collectors
-normalize the Trivy, RBAC, NetworkPolicy, TLS, and retention signals into
-stored runs. Audit reports include links to drift detections and remediation
-outcomes. See the [local evidence demo](docs/evidence.md).
+```mermaid
+flowchart LR
+    Kind["kind / Kubernetes"] --> Collect["FastAPI fact collection"]
+    VMs["SSH targets via Ansible"] --> Collect
+    Collect --> DB[("Postgres facts and run history")]
+    DB --> Compare["Drift comparator"]
+    Desired["Desired-state YAML"] --> Compare
+    Compare --> Reports["Saved drift reports"]
+    Reports --> Repair["Operator-triggered remediation"]
+    Repair --> VMs
+    Repair --> Collect
+    Repair --> DB
+    Reports --> Evidence["Evidence CLI and audit reports"]
+    DB --> Evidence
+    Kind --> Evidence
+    Trivy["Trivy image scan"] --> Evidence
+    MinIO[("MinIO hot / cold snapshot buckets")] --> Evidence
+    DB -->|Snapshot exports| MinIO
+    TF["Terraform"] -->|Provision buckets| MinIO
+    TF -->|Provision evidence RBAC| Kind
+    TF --> State[("MinIO state and lock")]
+    Vault["Vault KV"] -->|Runtime secret reads| Jenkins["Jenkins CI"]
+    Jenkins -->|Collection smoke| Collect
+    DB --> Metrics["FastAPI /metrics"]
+    Metrics -->|Scrape| Prom["Prometheus"]
+    Prom -->|PromQL| Grafana["Grafana SLO dashboard"]
+```
 
 ## Quickstart
 
-Install Docker with the Compose v2 plugin, Make, and curl. From a fresh clone:
+Install Docker with the Compose v2 plugin, Make, curl, OpenSSL, Python 3.12,
+[kind v0.33.0](https://github.com/kubernetes-sigs/kind/releases/tag/v0.33.0),
+[kubectl](https://kubernetes.io/docs/tasks/tools/) and Terraform 1.14.
+From a fresh clone:
 
 ```sh
 git clone https://github.com/IV-cmd/config-drift-platform.git
@@ -23,11 +47,30 @@ cd config-drift-platform
 make dev
 curl -fsS http://localhost:8000/healthz
 curl -fsS http://localhost:8000/readyz
+./scripts/bootstrap-kind.sh
+make tf-init
+make tf-apply
+make evidence-dev EVIDENCE_MANAGED_RBAC=1
+make collect
+make drift
+make evidence
+make observability
 ```
 
-Both requests return `{"status":"ok"}` when Compose is ready. `/healthz` checks that the API responds. `/readyz` runs `SELECT 1` and returns HTTP 503 when the database is unavailable. Compose uses local development credentials and publishes only the API on `127.0.0.1:8000`.
+Both health requests return `{"status":"ok"}` when Compose is ready. Readiness includes a database check. The API listens on `127.0.0.1:8000`. Generated lab credentials live in ignored local files.
 
-Stop the services with `docker compose -f deploy/docker-compose.yml down`.
+The [Terraform guide](infra/terraform/README.md) covers adopting an existing
+lab and reproducing lock contention. The [evidence demo](docs/evidence.md)
+covers JSON and Markdown reports. Run `make ci-dev EVIDENCE_MANAGED_RBAC=1` and
+follow the [Jenkins setup](docs/jenkins-vault.md) to exercise the local pipeline.
+Open [Grafana](http://127.0.0.1:3000/d/config-drift-platform) for the two
+[platform SLOs](docs/slo.md).
+
+![Grafana dashboard showing both SLO indicators and platform metrics during a live fault injection run](docs/images/grafana-platform.png)
+
+The screenshot records a short lab run with a stopped SSH target and a
+database outage. Each SLO query uses the observed portion of its rolling
+seven-day window.
 
 ## Collect facts locally
 
@@ -113,11 +156,20 @@ kubectl --context kind-config-drift get nodes
 
 The script creates one Kubernetes v1.36.4 node. Remove it with `kind delete cluster --name config-drift`.
 
-## Roadmap / not yet done
+## Verification and limits
+
+| Tested in the lab | Boundary |
+|---|---|
+| Terraform creates both MinIO snapshot buckets. Remote state is stored in MinIO, a competing apply receives a precondition failure, and a retry proceeds after release. | One pinned MinIO Community instance. AWS S3 and clustered backend behavior are outside the test. |
+| One Jenkins controller runs the checks with Vault runtime reads and a live collection smoke. | Vault uses volatile dev storage and the controller uses the local Docker socket. |
+| Prometheus scrapes real outcomes and Grafana queries the provisioned SLIs. | The demo covers the observed traffic window. Seven-day compliance requires seven days of observations. |
+| Collection, comparison, remediation and evidence run against the lab at their normal entry points. | Collection is pulled on demand. Kubernetes traffic enforcement and continuous remediation are outside the lab proof. |
+
+## Roadmap
 
 - Scheduled collection
 - Normalize Terraform and Ansible desired state into the drift manifest
 - Scheduled evidence collection, cluster-wide Trivy scanning, and Cilium policy coverage
-- Terraform remote state on MinIO with locking
-- Jenkins CI and Vault-managed secrets
-- SLOs in Prometheus and Grafana
+- GitOps remediation and OSCAL export
+- Cloud state backend, production Vault, distributed Jenkins, and an HA control plane
+- Alertmanager integration for SLO alerts
